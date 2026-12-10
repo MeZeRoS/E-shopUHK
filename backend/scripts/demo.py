@@ -78,6 +78,13 @@ def show(response: httpx.Response) -> dict[str, Any]:
     return result
 
 
+def api_address(settings: Settings) -> str:
+    """scripts/start.ps1 saves the port it chose, because 8000 may be taken."""
+    file = settings.var_dir / "api-port.txt"
+    port = file.read_text(encoding="utf-8").strip() if file.exists() else "8000"
+    return f"http://127.0.0.1:{port}"
+
+
 def send_order(api: str, settings: Settings, scenario: str, carrier: str) -> None:
     items, method, domain, billing = SCENARIOS[scenario]
     code = secrets.token_hex(4)
@@ -158,7 +165,7 @@ def show_messages(settings: Settings, count: int) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Send demo events to a local OrderHub.")
-    parser.add_argument("--api", default="http://127.0.0.1:8000")
+    parser.add_argument("--api", help="API address; by default the one scripts/start.ps1 chose")
     commands = parser.add_subparsers(dest="command", required=True)
     order = commands.add_parser("order", help="send a new e-shop order")
     order.add_argument("--scenario", choices=list(SCENARIOS), default="online")
@@ -183,22 +190,23 @@ def main() -> None:
     settings = get_settings()
     if settings.environment == "production":
         raise SystemExit("The demo script does not run in production.")
+    api = args.api or api_address(settings)
     try:
         match args.command:
             case "order":
-                send_order(args.api, settings, args.scenario, args.carrier)
+                send_order(api, settings, args.scenario, args.carrier)
             case "pay":
-                pay(args.api, settings, args.number, args.amount)
+                pay(api, settings, args.number, args.amount)
             case "deliver":
-                carrier_event(args.api, settings, args.number, "DELIVERED")
+                carrier_event(api, settings, args.number, "DELIVERED")
             case "return":
-                carrier_event(args.api, settings, args.number, "RETURNED")
+                carrier_event(api, settings, args.number, "RETURNED")
             case "eans":
                 show_codes(settings, args.number)
             case "messages":
                 show_messages(settings, args.count)
     except httpx.ConnectError as error:
-        raise SystemExit(f"OrderHub is not running at {args.api}.") from error
+        raise SystemExit(f"OrderHub is not running at {api}.") from error
 
 
 if __name__ == "__main__":

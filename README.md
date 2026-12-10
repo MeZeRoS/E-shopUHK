@@ -35,7 +35,7 @@ This installs the packages, creates `backend\.env` with random local secrets, an
 powershell -ExecutionPolicy Bypass -File scripts\start.ps1
 ```
 
-Three windows open: the API, the worker and the web app. Then go to **http://localhost:5173**.
+Three windows open: the API, the worker and the web app. Then go to **http://localhost:5173**. The API uses port 8000, or the first free port from 8010 if another program has it.
 
 To stop, press `Ctrl+C` in each of the three windows, then stop the database:
 
@@ -169,9 +169,9 @@ These steps have not been tested; development and testing took place on Windows.
 |---|---|
 | "PostgreSQL 16+ was not found" | Set the `PG_BIN` variable to PostgreSQL's `bin` folder, for example `$env:PG_BIN = 'D:\PostgreSQL\18\bin'` |
 | The database does not start | Read `.pgdata\server.log`. Another program may be using port 5433 |
-| The page says the server is unavailable | Check the API window, then open http://localhost:8000/api/health/ready |
+| The page says the server is unavailable | Check the API window for errors, then open http://localhost:5173/api/health/ready |
 | Labels, messages or timers do nothing | The worker window must be running |
-| Port 8000 or 5173 is in use | Close the other program, or an OrderHub window left open |
+| Port 5173 is in use | OrderHub may already be running. Otherwise close the program that uses the port |
 | "Too many requests" at login | Wait a minute. The limit is 10 attempts per minute |
 | You want to start again with empty data | Stop everything including the database, delete `.pgdata` and `backend\var`, and run the setup again. **This deletes all local orders** |
 
