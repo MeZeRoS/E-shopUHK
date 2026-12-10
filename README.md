@@ -78,9 +78,9 @@ uv run python -m scripts.demo eans 2026-000001
 
 **3. Prepare it in the warehouse.** Sign in as `sklad@orderhub.example`. Without a barcode scanner, press `F6`, type the code and press `Enter`.
 
-1. **Picking:** enter the EAN of each item once per piece, then press `Enter` outside the code field to complete.
+1. **Picking:** enter the EAN of each item once per piece, then press `Enter` again to complete.
 2. **Packing** (`Alt+2`): enter the order number, choose the packaging with `↑` `↓`, type the weight and press `Enter`. The label "prints" within a few seconds, as a PDF in `backend\var\`.
-3. **Handover** (`Alt+3`): choose the carrier with `↑` `↓`, enter the tracking number and press `Enter` outside the code field. The handover protocol opens as a PDF.
+3. **Handover** (`Alt+3`): choose the carrier with `↑` `↓`, enter the tracking number, then press `Enter` again to confirm. Pressing `Enter` once more opens the handover protocol as a PDF.
 
 **4. Report the delivery.** The order becomes delivered and gets its invoice.
 
