@@ -1,0 +1,144 @@
+"""Canonical enum literals from the analytical specification (do not translate)."""
+
+from enum import StrEnum
+
+
+class OrderStatus(StrEnum):
+    NOVA = "NOVA"
+    REZERVOVANA = "REZERVOVANA"
+    CEKA_NA_PLATBU = "CEKA_NA_PLATBU"
+    HODNOCENA = "HODNOCENA"
+    CEKA_NA_OVERENI_COD = "CEKA_NA_OVERENI_COD"
+    VYJIMKA = "VYJIMKA"
+    SCHVALENA_K_PRIPRAVE = "SCHVALENA_K_PRIPRAVE"
+    V_PRIPRAVE = "V_PRIPRAVE"
+    VYCHYSTANO = "VYCHYSTANO"
+    PRIPRAVENA = "PRIPRAVENA"
+    PREDANA_DOPRAVCI = "PREDANA_DOPRAVCI"
+    DORUCENA = "DORUCENA"
+    VRACENA = "VRACENA"
+    NEDORUCENA = "NEDORUCENA"
+    ZRUSENA = "ZRUSENA"
+
+
+class CancelReason(StrEnum):
+    NEDOSTUPNOST = "NEDOSTUPNOST"
+    NEZAPLACENO = "NEZAPLACENO"
+    NEPOTVRZENA_DOBIRKA = "NEPOTVRZENA_DOBIRKA"
+    ZAMITNUTO_OM = "ZAMITNUTO_OM"
+
+
+class PaymentMethod(StrEnum):
+    ONLINE = "ONLINE"
+    DOBIRKA = "DOBIRKA"
+
+
+class RoutingPath(StrEnum):
+    STP = "STP"
+    SMS = "SMS"
+    VYJIMKA = "VYJIMKA"
+
+
+class CarrierCode(StrEnum):
+    PPL = "PPL"
+    ZASILKOVNA = "ZASILKOVNA"
+    DPD = "DPD"
+
+
+class ReservationStatus(StrEnum):
+    AKTIVNI = "AKTIVNI"
+    UVOLNENA = "UVOLNENA"
+    SPLNENA = "SPLNENA"
+
+
+class PaymentStatus(StrEnum):
+    PRIJATA = "PRIJATA"
+    NESOULAD = "NESOULAD"
+    REFUNDOVANA = "REFUNDOVANA"
+
+
+class CodStatus(StrEnum):
+    CEKA = "CEKA"
+    POTVRZENO = "POTVRZENO"
+    VYPRSELO = "VYPRSELO"
+
+
+class ExceptionType(StrEnum):
+    RIZIKO = "RIZIKO"
+    PLATBA_NESOULAD = "PLATBA_NESOULAD"
+    CHYBI_ZBOZI = "CHYBI_ZBOZI"
+    INTEGRACE = "INTEGRACE"
+
+
+class ExceptionStatus(StrEnum):
+    OTEVRENA = "OTEVRENA"
+    V_RESENI = "V_RESENI"
+    SCHVALENA = "SCHVALENA"
+    ZAMITNUTA = "ZAMITNUTA"
+
+
+OPEN_EXCEPTION_STATUSES = (ExceptionStatus.OTEVRENA, ExceptionStatus.V_RESENI)
+
+
+class ShipmentStatus(StrEnum):
+    OBJEDNANA = "OBJEDNANA"
+    ZABALENA = "ZABALENA"
+    PRIPRAVENA = "PRIPRAVENA"
+    PREDANA = "PREDANA"
+    DORUCENA = "DORUCENA"
+    VRACENA = "VRACENA"
+
+
+class PackagingType(StrEnum):
+    ENVELOPE = "ENVELOPE"
+    BOX_S = "BOX_S"
+    BOX_M = "BOX_M"
+    BOX_L = "BOX_L"
+
+
+class NotificationChannel(StrEnum):
+    EMAIL = "EMAIL"
+    SMS = "SMS"
+
+
+class NotificationStatus(StrEnum):
+    ODESLANO = "ODESLANO"
+    CHYBA = "CHYBA"
+
+
+class TemplateCode(StrEnum):
+    CANCEL_OUT_OF_STOCK = "CANCEL_OUT_OF_STOCK"
+    CANCEL_UNPAID = "CANCEL_UNPAID"
+    COD_VERIFICATION = "COD_VERIFICATION"
+    CANCEL_COD_EXPIRED = "CANCEL_COD_EXPIRED"
+    CANCEL_REJECTED_OM = "CANCEL_REJECTED_OM"
+    SHIPMENT_TRACKING = "SHIPMENT_TRACKING"
+    ORDER_DELIVERED_INVOICE = "ORDER_DELIVERED_INVOICE"
+    SLA_BREACH_ALERT = "SLA_BREACH_ALERT"
+    INTEGRATION_ALERT = "INTEGRATION_ALERT"
+
+
+class Role(StrEnum):
+    ORDER_MANAGER = "ORDER_MANAGER"
+    SKLADNIK = "SKLADNIK"
+    ADMIN = "ADMIN"
+
+
+class JobType(StrEnum):
+    TM01_PAYMENT_TIMEOUT = "TM01_PAYMENT_TIMEOUT"
+    TM02_COD_TIMEOUT = "TM02_COD_TIMEOUT"
+    TM03_SLA_CHECK = "TM03_SLA_CHECK"
+    BOOK_CARRIER = "BOOK_CARRIER"
+    SEND_NOTIFICATION = "SEND_NOTIFICATION"
+    PRINT_LABEL = "PRINT_LABEL"
+    REFUND_PAYMENT = "REFUND_PAYMENT"
+    EXPORT_INVOICE = "EXPORT_INVOICE"
+    GDPR_ANONYMIZE = "GDPR_ANONYMIZE"
+
+
+class JobStatus(StrEnum):
+    PENDING = "PENDING"
+    PROCESSING = "PROCESSING"
+    DONE = "DONE"
+    CANCELLED = "CANCELLED"
+    FAILED = "FAILED"
