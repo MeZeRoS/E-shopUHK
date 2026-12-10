@@ -5,7 +5,16 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, EmailStr, Field, model_validator
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    EmailStr,
+    Field,
+    model_validator,
+)
 from pydantic.alias_generators import to_camel
 
 from app.domain.enums import CarrierCode, OrderStatus, PaymentMethod
@@ -79,6 +88,14 @@ class PaymentWebhook(ApiModel):
     order_id: uuid.UUID
     amount: Annotated[Decimal, Field(gt=0, max_digits=10, decimal_places=2)]
     status: Literal["PAID"]
+
+
+class CarrierWebhook(ApiModel):
+    external_event_id: str = Field(min_length=1, max_length=128)
+    tracking_number: str = Field(min_length=1, max_length=64)
+    event: Literal["DELIVERED", "RETURNED"]
+    occurred_at: AwareDatetime
+    collected_cod_amount: Money | None = None
 
 
 class WebhookResult(ApiModel):

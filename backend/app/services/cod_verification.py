@@ -18,6 +18,7 @@ from app.db.repositories.orders import lock_order
 from app.domain.enums import (
     CancelReason,
     CodStatus,
+    JobStatus,
     JobType,
     NotificationChannel,
     OrderStatus,
@@ -45,7 +46,12 @@ async def scrub_tokens(session: AsyncSession, order_id: uuid.UUID) -> None:
     """Erase encrypted tokens from the outbox once they are no longer needed."""
     await session.execute(
         update(ScheduledJob)
-        .where(ScheduledJob.order_id == order_id, ScheduledJob.payload.has_key(ENCRYPTED_TOKEN_KEY))
+        .where(
+            ScheduledJob.order_id == order_id,
+            # A running job is locked by its worker, which removes the token itself.
+            ScheduledJob.status != JobStatus.PROCESSING,
+            ScheduledJob.payload.has_key(ENCRYPTED_TOKEN_KEY),
+        )
         .values(payload=ScheduledJob.payload.op("-")(ENCRYPTED_TOKEN_KEY))
         .execution_options(synchronize_session=False)
     )

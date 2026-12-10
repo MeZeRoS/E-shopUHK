@@ -5,7 +5,7 @@ import contextlib
 import signal
 import uuid
 from collections.abc import Awaitable, Callable
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,11 +17,13 @@ from app.container import Services, build_services
 from app.db.models import ScheduledJob
 from app.db.repositories import jobs
 from app.db.repositories.audit import SYSTEM
+from app.db.repositories.orders import lock_order
 from app.db.session import SessionFactory, create_engine, create_session_factory
 from app.domain.enums import ExceptionType, JobStatus, JobType, TemplateCode
 from app.logging import configure_logging
 from app.ports.interfaces import IntegrationError
 from app.services.lifecycle import open_exception
+from app.services.maintenance import run_daily_maintenance, schedule_daily_maintenance
 from app.services.notifications import ALERT_TEMPLATES, alert_admins
 
 log = structlog.get_logger()
@@ -46,10 +48,13 @@ class Worker:
         self._handlers: dict[JobType, Handler] = {
             JobType.TM01_PAYMENT_TIMEOUT: self._payment_timeout,
             JobType.TM02_COD_TIMEOUT: self._cod_timeout,
+            JobType.TM03_SLA_CHECK: self._sla_check,
             JobType.BOOK_CARRIER: self._book_carrier,
             JobType.PRINT_LABEL: self._print_label,
             JobType.REFUND_PAYMENT: self._refund,
             JobType.SEND_NOTIFICATION: self._send_notification,
+            JobType.EXPORT_INVOICE: self._export_invoice,
+            JobType.GDPR_ANONYMIZE: self._daily_maintenance,
         }
 
     async def run_due_jobs(self, now: datetime | None = None) -> int:
@@ -100,6 +105,8 @@ class Worker:
         is_alert = job.payload.get("template") in [template.value for template in ALERT_TEMPLATES]
         if job.order_id is None or is_alert:
             return
+        # The lock keeps two jobs failing at once from opening two exceptions.
+        await lock_order(session, job.order_id)
         await open_exception(session, job.order_id, ExceptionType.INTEGRACE, now, SYSTEM)
         await alert_admins(
             session,
@@ -115,6 +122,15 @@ class Worker:
 
     async def _cod_timeout(self, session: AsyncSession, job: ScheduledJob, now: datetime) -> None:
         await self._services.cod.expire(session, _order_id(job), now)
+
+    async def _sla_check(self, session: AsyncSession, job: ScheduledJob, now: datetime) -> None:
+        await self._services.exceptions.check_sla(session, uuid.UUID(job.payload["exception_id"]), now)
+
+    async def _export_invoice(self, session: AsyncSession, job: ScheduledJob, now: datetime) -> None:
+        await self._services.invoicing.export(session, _order_id(job))
+
+    async def _daily_maintenance(self, session: AsyncSession, job: ScheduledJob, now: datetime) -> None:
+        await run_daily_maintenance(session, now)
 
     async def _book_carrier(self, session: AsyncSession, job: ScheduledJob, now: datetime) -> None:
         await self._services.preparation.book_carrier(session, _order_id(job), now)
@@ -133,8 +149,15 @@ class Worker:
 
     async def run_forever(self, stop: asyncio.Event) -> None:
         log.info("worker_started")
+        scheduled_on: date | None = None
         while not stop.is_set():
             try:
+                now = utcnow()
+                if scheduled_on != now.date():
+                    # Also restores the daily job after a longer outage or a failed run.
+                    async with self._sessions.begin() as session:
+                        await schedule_daily_maintenance(session, now)
+                    scheduled_on = now.date()
                 await self.run_due_jobs()
             except Exception:
                 # For example a database restart: keep polling.

@@ -16,7 +16,7 @@ from app.db.repositories.runtime_config import DEFAULT_RULES, DEFAULT_SETTINGS
 from app.db.session import create_engine, create_session_factory
 from app.domain.enums import Role
 
-# Local demo accounts only. The script refuses to run in production.
+# Local demo accounts only. In production the script loads just the configuration.
 DEMO_PASSWORD = "OrderHub-demo-2026"
 DEMO_USERS = (
     ("admin@orderhub.example", "Alena Adminová", Role.ADMIN),
@@ -98,15 +98,14 @@ async def seed_users(session: AsyncSession) -> None:
 
 async def main() -> None:
     settings = get_settings()
-    if settings.environment == "production":
-        raise SystemExit("Demo data must not be loaded in production.")
     engine = create_engine(settings.database_url)
     async with create_session_factory(engine).begin() as session:
         await seed_configuration(session)
-        await seed_catalogue(session)
-        await seed_users(session)
+        if settings.environment != "production":
+            await seed_catalogue(session)
+            await seed_users(session)
     await engine.dispose()
-    print("Demo data is ready.")
+    print("Configuration is ready." if settings.environment == "production" else "Demo data is ready.")
 
 
 if __name__ == "__main__":

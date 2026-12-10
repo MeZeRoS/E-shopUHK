@@ -1,4 +1,4 @@
-"""Machine and public interfaces: IF-01, IF-02, IF-04."""
+"""Machine and public interfaces: IF-01, IF-02, IF-04, IF-06."""
 
 from typing import Annotated
 
@@ -12,6 +12,7 @@ from app.clock import utcnow
 from app.domain.exceptions import AuthenticationError
 from app.presenters.schemas import (
     ApiModel,
+    CarrierWebhook,
     CodSummaryOut,
     OrderAccepted,
     OrderIn,
@@ -80,6 +81,29 @@ async def payment_webhook(
         processed = await context.services.payments.receive(
             session, data.external_id, data.order_id, data.amount, utcnow()
         )
+    return WebhookResult(processed=processed)
+
+
+@router.post("/webhooks/carrier")
+async def carrier_webhook(
+    request: Request, context: Context, signature: SignatureHeader = None, timestamp: TimestampHeader = None
+) -> WebhookResult:
+    body = await request.body()
+    verify_signature(body, signature, timestamp, context.settings.carrier_webhook_secret)
+    data = parse_body(CarrierWebhook, body)
+    service = context.services.carrier_events
+    async with context.sessions.begin() as session:
+        if data.event == "DELIVERED":
+            processed = await service.delivered(
+                session,
+                data.external_event_id,
+                data.tracking_number,
+                data.occurred_at,
+                data.collected_cod_amount,
+                utcnow(),
+            )
+        else:
+            processed = await service.returned(session, data.external_event_id, data.tracking_number)
     return WebhookResult(processed=processed)
 
 

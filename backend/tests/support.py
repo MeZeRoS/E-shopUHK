@@ -11,20 +11,33 @@ from decimal import Decimal
 from typing import Any
 
 from fastapi import FastAPI
-from httpx import AsyncClient, Response
+from httpx import ASGITransport, AsyncClient, Response
+from pwdlib import PasswordHash
 from sqlalchemy import select
 
 from app.api.security import sign
 from app.clock import utcnow
 from app.config import Settings
-from app.db.models import Customer, Order, Product, ScheduledJob, StockItem
+from app.db.models import (
+    Customer,
+    Order,
+    OrderException,
+    OrderItem,
+    Product,
+    ScheduledJob,
+    Shipment,
+    StockItem,
+    User,
+)
 from app.db.session import SessionFactory
-from app.domain.enums import JobType
+from app.domain.enums import JobType, Role
 from app.ports.interfaces import Booking, BookingRequest, IntegrationError, Message, Ports
 from app.worker import Worker
 from scripts.seed_dev_data import ean13
 
 _counter = itertools.count(1)
+PASSWORD = "Correct-horse-1"
+PASSWORD_HASH = PasswordHash.recommended().hash(PASSWORD)
 
 
 def unavailable() -> IntegrationError:
@@ -191,3 +204,98 @@ class Hub:
             if match := re.search(r"/cod/confirm/([\w-]+)", message.body):
                 return match.group(1)
         raise AssertionError("No COD link was sent")
+
+    async def sign_in(self, role: Role, name: str = "Test User") -> "Browser":
+        email = f"user{next(_counter)}@orderhub.example"
+        async with self.sessions.begin() as session:
+            user = User(full_name=name, email=email, role=role, password_hash=PASSWORD_HASH)
+            session.add(user)
+        client = AsyncClient(transport=ASGITransport(app=self.app), base_url="http://test")
+        response = await client.post("/api/auth/login", json={"email": email, "password": PASSWORD})
+        assert response.status_code == 200, response.text
+        client.headers["X-CSRF-Token"] = response.json()["csrfToken"]
+        return Browser(client, user)
+
+    async def shipment(self, order: Order) -> Shipment:
+        return await self.one(select(Shipment).where(Shipment.order_id == order.id))
+
+    async def exception(self, order: Order) -> OrderException:
+        return await self.one(select(OrderException).where(OrderException.order_id == order.id))
+
+    async def items(self, order: Order) -> list[OrderItem]:
+        return await self.all(select(OrderItem).where(OrderItem.order_id == order.id))
+
+    async def prepared_order(self, items: list[tuple[str, int, str]], **overrides: Any) -> Order:
+        """A COD order of a known customer, which goes straight to preparation."""
+        email = f"known{next(_counter)}@example.cz"
+        await self.add_customer(email, completed_orders_count=3)
+        order = await self.create_order(
+            items, paymentMethod="DOBIRKA", customer={"email": email}, **overrides
+        )
+        assert order.status == "V_PRIPRAVE"
+        return order
+
+    async def pick(self, worker: "Browser", order: Order) -> None:
+        for item in await self.items(order):
+            product = await self.one(select(Product).where(Product.id == item.product_id))
+            for _ in range(item.quantity):
+                await worker.post(f"/api/warehouse/picking/{order.id}/scan", {"ean": product.ean})
+        await worker.post(f"/api/warehouse/picking/{order.id}/complete", expect=204)
+
+    async def pack(self, worker: "Browser", order: Order) -> None:
+        body = {"packagingType": "BOX_M", "weightG": 1000, "confirmDeviation": True}
+        await worker.post(f"/api/warehouse/packing/{order.id}", body)
+
+    async def ready_order(self, worker: "Browser", items: list[tuple[str, int, str]], **kw: Any) -> Order:
+        order = await self.prepared_order(items, **kw)
+        await self.pick(worker, order)
+        await self.pack(worker, order)
+        await self.run()
+        order = await self.order(order.id)
+        assert order.status == "PRIPRAVENA"
+        return order
+
+    async def handed_over(self, worker: "Browser", items: list[tuple[str, int, str]], **kw: Any) -> Order:
+        order = await self.ready_order(worker, items, **kw)
+        shipment = await self.shipment(order)
+        await worker.post(
+            f"/api/warehouse/handover/{shipment.carrier_code}/confirm",
+            {"trackingNumbers": [shipment.tracking_number]},
+        )
+        return await self.order(order.id)
+
+    async def carrier_event(
+        self, order: Order, event: str, event_id: str | None = None, collected: str | None = None, **kw: Any
+    ) -> Response:
+        payload = {
+            "externalEventId": event_id or f"EVT-{uuid.uuid4()}",
+            "trackingNumber": (await self.shipment(order)).tracking_number,
+            "event": event,
+            "occurredAt": utcnow().isoformat(),
+            "collectedCodAmount": collected,
+        }
+        return await self.signed("/api/webhooks/carrier", payload, self.settings.carrier_webhook_secret, **kw)
+
+
+@dataclass
+class Browser:
+    """A signed-in user with a session cookie and CSRF header."""
+
+    client: AsyncClient
+    user: User
+
+    async def get(self, path: str, expect: int = 200, **params: Any) -> Any:
+        response = await self.client.get(path, params=params)
+        assert response.status_code == expect, response.text
+        return response.json() if response.content else None
+
+    async def post(self, path: str, body: Any = None, expect: int = 200) -> Any:
+        return await self._send("POST", path, body, expect)
+
+    async def put(self, path: str, body: Any, expect: int = 200) -> Any:
+        return await self._send("PUT", path, body, expect)
+
+    async def _send(self, method: str, path: str, body: Any, expect: int) -> Any:
+        response = await self.client.request(method, path, json=body)
+        assert response.status_code == expect, response.text
+        return response.json() if response.content else None

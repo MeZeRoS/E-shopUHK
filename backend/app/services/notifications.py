@@ -95,6 +95,7 @@ class NotificationService:
                 await session.scalars(select(CodVerification).where(CodVerification.order_id == order.id))
             ).one()
             if verification.status is not CodStatus.CEKA or ENCRYPTED_TOKEN_KEY not in payload:
+                self._forget_token(job)
                 return None
             token = self._cod.decrypt(payload[ENCRYPTED_TOKEN_KEY])
             context["link"] = f"{self._base_url}/cod/confirm/{token}"
@@ -127,6 +128,11 @@ class NotificationService:
                 sent_at=now,
             )
         )
-        if error is None and ENCRYPTED_TOKEN_KEY in payload:
-            job.payload = {k: v for k, v in payload.items() if k != ENCRYPTED_TOKEN_KEY}
+        if error is None:
+            self._forget_token(job)
         return error
+
+    @staticmethod
+    def _forget_token(job: ScheduledJob) -> None:
+        if ENCRYPTED_TOKEN_KEY in job.payload:
+            job.payload = {k: v for k, v in job.payload.items() if k != ENCRYPTED_TOKEN_KEY}
