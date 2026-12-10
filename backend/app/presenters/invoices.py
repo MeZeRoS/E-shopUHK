@@ -141,7 +141,11 @@ def render_invoice(data: InvoiceData) -> bytes:
             Paragraph(f"Faktura – daňový doklad {data.number}", heading),
             Paragraph(f"Objednávka {data.order_number}", body),
             Spacer(1, 6 * mm),
-            Table([[Paragraph(seller, body), Paragraph(buyer, body)]], colWidths=[87 * mm, 87 * mm]),
+            Table(
+                [[Paragraph(seller, body), Paragraph(buyer, body)]],
+                colWidths=[87 * mm, 87 * mm],
+                style=TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP")]),
+            ),
             Spacer(1, 6 * mm),
             Paragraph(
                 f"Datum vystavení: {_date(data.issue_date)}<br/>"
