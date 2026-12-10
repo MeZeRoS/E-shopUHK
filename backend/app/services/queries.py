@@ -34,6 +34,10 @@ class Paging:
 
 def day_range(date_from: date | None, date_to: date | None) -> tuple[datetime | None, datetime | None]:
     """Inclusive Prague days as a half-open UTC range."""
+    for field, day in (("dateFrom", date_from), ("dateTo", date_to)):
+        # The first and last year cannot be converted to UTC or extended by a day.
+        if day and day.year in (date.min.year, date.max.year):
+            raise ValidationFailedError("Date is out of range", field=field)
     if date_from and date_to and date_from > date_to:
         raise ValidationFailedError("dateFrom must not be after dateTo", field="dateFrom")
     start = datetime.combine(date_from, time(0), PRAGUE) if date_from else None

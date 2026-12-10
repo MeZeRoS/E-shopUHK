@@ -271,6 +271,7 @@ export const en: Record<keyof typeof cs, string> = {
   "config.invalidPhone": "“{value}” is not a number in international format.",
   "config.noWorkingDay": "Choose at least one day.",
   "config.invalidHours": "The end must be later than the start.",
+  "config.conflict": "Somebody else has changed the configuration. Reload the page and make your changes again.",
   "config.rejected": "The server rejected this value.",
 
   "audit.title": "Audit log",

@@ -1,3 +1,4 @@
+import logging
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -10,7 +11,7 @@ from app.domain.enums import OrderStatus, PaymentMethod, RoutingPath
 from app.domain.exceptions import InvalidOrderStateTransitionError
 from app.domain.risk_engine import RiskInput, RiskScoringEngine, route
 from app.domain.state_machine import TERMINAL_STATES, TRANSITIONS, OrderStateMachine
-from app.logging import redact
+from app.logging import mask_cod_token, redact
 from app.presenters.formatting import format_czk
 from scripts.seed_dev_data import catalogue, ean13
 
@@ -156,3 +157,10 @@ def test_seeded_eans_are_valid():
 def test_logs_are_redacted():
     event = redact(None, "", {"event": "x", "customer": {"email": "a@b.cz", "id": 1}, "api_key": "k"})
     assert event == {"event": "x", "customer": {"email": "[redacted]", "id": 1}, "api_key": "[redacted]"}
+
+
+def test_access_log_hides_cod_tokens():
+    args = ("127.0.0.1:1", "GET", "/api/cod/confirm/s3cret_Token-1", "1.1", 200)
+    record = logging.LogRecord("uvicorn.access", 20, "", 0, '%s - "%s %s HTTP/%s" %d', args, None)
+    assert mask_cod_token(record)
+    assert record.getMessage() == '127.0.0.1:1 - "GET /api/cod/confirm/[redacted] HTTP/1.1" 200'

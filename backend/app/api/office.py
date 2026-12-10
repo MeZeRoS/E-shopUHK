@@ -160,9 +160,10 @@ async def update_rule(current: AdminSession, context: Context, code: str, data: 
 
 
 @router.put("/admin/config/settings")
-async def update_settings(current: AdminSession, context: Context, data: vm.SettingsIn) -> vm.ConfigOut:
+async def update_settings(current: AdminSession, context: Context, data: vm.SettingsUpdateIn) -> vm.ConfigOut:
     async with context.sessions.begin() as session:
-        await context.services.admin.update_settings(session, data.model_dump(), current.actor)
+        values = data.model_dump(exclude={"rules_version"})
+        await context.services.admin.update_settings(session, data.rules_version, values, current.actor)
         await session.flush()
         return await queries.admin_config(session)
 

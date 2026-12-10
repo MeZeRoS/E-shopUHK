@@ -10,7 +10,7 @@ from app.db.models import Json, RiskRule, SystemSetting
 from app.db.repositories import audit
 from app.db.repositories.audit import Actor
 from app.db.repositories.runtime_config import DEFAULT_SETTINGS
-from app.domain.exceptions import NotFoundError, ValidationFailedError
+from app.domain.exceptions import ConflictError, NotFoundError, ValidationFailedError
 
 
 def _clean_parameter(code: str, parameter: Json | None) -> Json | None:
@@ -78,8 +78,13 @@ class AdminService:
         audit.record(session, actor, "RiskRule", code, "UPDATED", old, new)
         await self._bump_version(session)
 
-    async def update_settings(self, session: AsyncSession, values: dict[str, Any], actor: Actor) -> None:
+    async def update_settings(
+        self, session: AsyncSession, loaded_version: int, values: dict[str, Any], actor: Actor
+    ) -> None:
         rows = await self._lock_settings(session)
+        # The form replaces every setting, so an outdated one would undo somebody else's change.
+        if loaded_version != max(row.rules_version for row in rows.values()):
+            raise ConflictError("The configuration was changed by someone else")
         changed = False
         for key, value in values.items():
             row = rows[key]

@@ -116,7 +116,7 @@ ReturnOrder = {orderId, orderNumber, trackingNumber: string|null, orderStatus, p
 |---|---|---|
 | `GET /api/admin/config` | | `Config` |
 | `PUT /api/admin/config/rules/{code}` | `{points, isActive, parameter: object\|null}` | `Config` |
-| `PUT /api/admin/config/settings` | `Settings` | `Config` |
+| `PUT /api/admin/config/settings` | `Settings & {rulesVersion}`, the version the form was loaded with | `Config`, `409 conflict` when it is outdated |
 | `GET /api/admin/audit?entityName&search&page&pageSize` | `search` = order number or entity id | `Page<AuditRow>`, oldest first when `search` is set, otherwise newest first |
 
 ```ts

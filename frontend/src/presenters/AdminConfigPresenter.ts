@@ -69,6 +69,8 @@ const PHONE = /^\+[1-9][0-9]{7,14}$/;
 export class AdminConfigPresenter extends BasePresenter<AdminConfigState> {
   private readonly gate = new RequestGate();
   private config: Config | null = null;
+  /** The version the settings form is based on. Saving a rule can reveal newer settings. */
+  private settingsVersion = 0;
 
   public constructor(private readonly model: ConfigModel) {
     super({ loading: true, rulesVersion: 0, rules: [], settings: null, error: null });
@@ -81,6 +83,7 @@ export class AdminConfigPresenter extends BasePresenter<AdminConfigState> {
       const config = await this.model.load();
       if (!isCurrent()) return;
       this.config = config;
+      this.settingsVersion = config.rulesVersion;
       this.setState({
         loading: false,
         rulesVersion: config.rulesVersion,
@@ -115,7 +118,8 @@ export class AdminConfigPresenter extends BasePresenter<AdminConfigState> {
     this.patchRule(code, { saving: true });
     try {
       const config = await this.model.saveRule(code, { points, isActive: state.draft.isActive, parameter });
-      this.config = config;
+      if (this.config && same(config.settings, this.config.settings)) this.settingsVersion = config.rulesVersion;
+      this.config = { ...config, settings: this.config?.settings ?? config.settings };
       this.setState({ rulesVersion: config.rulesVersion });
       const saved = config.rules.find((rule) => rule.code === code);
       if (saved) this.patchRule(code, { ...toRuleState(saved), saved: true });
@@ -151,8 +155,9 @@ export class AdminConfigPresenter extends BasePresenter<AdminConfigState> {
 
     this.setState({ settings: { ...settings, errors, error: null, saved: false, saving: true } });
     try {
-      const config = await this.model.saveSettings(value);
+      const config = await this.model.saveSettings(value, this.settingsVersion);
       this.config = config;
+      this.settingsVersion = config.rulesVersion;
       this.setState({
         rulesVersion: config.rulesVersion,
         settings: { ...IDLE, draft: toSettingsDraft(config.settings), errors: {}, saved: true },
@@ -160,7 +165,7 @@ export class AdminConfigPresenter extends BasePresenter<AdminConfigState> {
     } catch (error) {
       const keys = Object.keys(settings.draft) as (keyof SettingsDraft)[];
       this.setState({
-        settings: { ...settings, saving: false, errors: rejectedFields(error, keys), error: toErrorMessage(error) },
+        settings: { ...settings, saving: false, errors: rejectedFields(error, keys), error: toErrorMessage(error, { conflict: "config.conflict" }) },
       });
     }
   }

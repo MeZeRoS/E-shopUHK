@@ -121,7 +121,7 @@ describe("PackingPresenter", () => {
 
   it("marks a missing packaging and an invalid weight", async () => {
     const { model, audio, presenter } = await open();
-    for (const weight of ["", "0", "1,5", "12kg"]) {
+    for (const weight of ["", "0", "1,5", "12kg", "100001"]) {
       presenter.setWeight(weight);
       await presenter.pack();
       expect(presenter.getState()).toMatchObject({

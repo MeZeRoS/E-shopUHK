@@ -1,10 +1,12 @@
 import logging
+import re
 from collections.abc import MutableMapping
 from typing import Any
 
 import structlog
 
 SENSITIVE = ("password", "token", "secret", "api_key", "email", "phone", "first_name", "last_name", "address")
+COD_TOKEN = re.compile(r"(/cod/confirm/)[^/?\s]+")
 
 
 def redact(_: Any, __: str, event: MutableMapping[str, Any]) -> MutableMapping[str, Any]:  # noqa: ANN401
@@ -20,7 +22,18 @@ def redact(_: Any, __: str, event: MutableMapping[str, Any]) -> MutableMapping[s
     return {key: clean(value, key) for key, value in event.items()}
 
 
+def mask_cod_token(record: logging.LogRecord) -> bool:
+    """The access log prints whole paths, and this one contains the customer's secret."""
+    if isinstance(record.args, tuple):
+        record.args = tuple(
+            COD_TOKEN.sub(r"\1[redacted]", value) if isinstance(value, str) else value
+            for value in record.args
+        )
+    return True
+
+
 def configure_logging() -> None:
+    logging.getLogger("uvicorn.access").addFilter(mask_cod_token)
     structlog.configure(
         processors=[
             structlog.contextvars.merge_contextvars,

@@ -143,7 +143,8 @@ export class KpiRepository implements KpiModel {
 export interface ConfigModel {
   load(): Promise<Config>;
   saveRule(code: string, update: RuleUpdate): Promise<Config>;
-  saveSettings(settings: Settings): Promise<Config>;
+  /** `rulesVersion` is the version the settings were loaded with. An outdated one is a conflict. */
+  saveSettings(settings: Settings, rulesVersion: number): Promise<Config>;
 }
 
 export class ConfigRepository implements ConfigModel {
@@ -157,8 +158,8 @@ export class ConfigRepository implements ConfigModel {
     return this.api.put(`/api/admin/config/rules/${id(code)}`, update);
   }
 
-  public saveSettings(settings: Settings): Promise<Config> {
-    return this.api.put("/api/admin/config/settings", settings);
+  public saveSettings(settings: Settings, rulesVersion: number): Promise<Config> {
+    return this.api.put("/api/admin/config/settings", { ...settings, rulesVersion });
   }
 }
 

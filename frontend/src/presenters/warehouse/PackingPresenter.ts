@@ -9,7 +9,8 @@ import { formatPercent, formatWeight } from "../formatting";
 import { INITIAL_TERMINAL, step, TerminalPresenter, type TerminalState } from "./TerminalPresenter";
 
 export const LABEL_POLL_MS = 2_000;
-const MAX_WEIGHT_G = 999_999;
+/** The limit of the API. */
+const MAX_WEIGHT_G = 100_000;
 
 export interface PackingState extends TerminalState {
   order: {

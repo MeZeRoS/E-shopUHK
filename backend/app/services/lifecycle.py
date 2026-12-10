@@ -1,6 +1,7 @@
 """Order transitions, exceptions and cancellation shared by all use cases."""
 
 import uuid
+from collections.abc import Sequence
 from datetime import datetime
 
 from sqlalchemy import select
@@ -108,12 +109,30 @@ async def open_exception(
     return item
 
 
-async def refund_payments(session: AsyncSession, order_id: uuid.UUID, now: datetime) -> None:
+async def has_accepted_payment(session: AsyncSession, order_id: uuid.UUID) -> bool:
+    payment_id = await session.scalar(
+        select(Payment.id)
+        .where(
+            Payment.order_id == order_id,
+            Payment.payment_type == PaymentMethod.ONLINE,
+            Payment.status == PaymentStatus.PRIJATA,
+        )
+        .limit(1)
+    )
+    return payment_id is not None
+
+
+async def refund_payments(
+    session: AsyncSession,
+    order_id: uuid.UUID,
+    now: datetime,
+    statuses: Sequence[PaymentStatus] = (PaymentStatus.PRIJATA, PaymentStatus.NESOULAD),
+) -> None:
     payments = await session.scalars(
         select(Payment).where(
             Payment.order_id == order_id,
             Payment.payment_type == PaymentMethod.ONLINE,
-            Payment.status != PaymentStatus.REFUNDOVANA,
+            Payment.status.in_(statuses),
         )
     )
     for payment in payments:

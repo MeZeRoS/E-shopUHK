@@ -18,7 +18,8 @@ class FakeConfig implements ConfigModel {
     return this.save({ rules: this.stored.rules.map((rule) => (rule.code === code ? { ...rule, ...update } : rule)) });
   }
 
-  public saveSettings(settings: Settings): Promise<Config> {
+  public saveSettings(settings: Settings, rulesVersion: number): Promise<Config> {
+    if (rulesVersion !== this.stored.rulesVersion) return Promise.reject(new ApiError("conflict", 409));
     return this.save({ settings });
   }
 
@@ -69,6 +70,27 @@ describe("AdminConfigPresenter", () => {
     expect(rule("R6")).toMatchObject({ saved: true, dirty: false });
     expect(rule("R1")).toMatchObject({ dirty: true, draft: { points: "25" } });
     expect(presenter.getState().settings).toMatchObject({ dirty: true, draft: { tm01Minutes: "45" } });
+  });
+
+  it("saves the settings after a rule was saved on the same page", async () => {
+    const { model, presenter } = await open();
+    presenter.setRule("R1", { points: "25" });
+    await presenter.saveRule("R1");
+    presenter.setSettings({ tm01Minutes: "45" });
+    await presenter.saveSettings();
+    expect(model.stored.settings.tm01Minutes).toBe(45);
+  });
+
+  it("does not overwrite settings somebody else changed, even after saving a rule", async () => {
+    const { model, presenter } = await open();
+    const blacklist = { emails: ["zly@example.cz"], phones: [] };
+    await model.saveSettings({ ...model.stored.settings, blacklist }, model.stored.rulesVersion);
+    presenter.setRule("R1", { points: "25" });
+    await presenter.saveRule("R1");
+    presenter.setSettings({ tm01Minutes: "45" });
+    await presenter.saveSettings();
+    expect(presenter.getState().settings).toMatchObject({ error: { key: "config.conflict" }, draft: { tm01Minutes: "45" } });
+    expect(model.stored.settings.blacklist).toEqual(blacklist);
   });
 
   it("cleans up the disposable domains and names a wrong one", async () => {

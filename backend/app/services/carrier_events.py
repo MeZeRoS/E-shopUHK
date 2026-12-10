@@ -15,6 +15,7 @@ from app.db.repositories.audit import SYSTEM
 from app.db.repositories.orders import get_order_full, lock_customer, lock_order, lock_shipment
 from app.db.repositories.sequences import next_invoice_number
 from app.domain.enums import (
+    ExceptionType,
     JobType,
     OrderStatus,
     PaymentMethod,
@@ -26,7 +27,7 @@ from app.domain.enums import (
 from app.domain.exceptions import NotFoundError
 from app.ports.interfaces import AccountingPort
 from app.presenters.invoices import InvoiceData, accounting_document, build_isdoc, render_invoice
-from app.services.lifecycle import notify, transition
+from app.services.lifecycle import notify, open_exception, transition
 from app.services.payments import register_webhook
 
 
@@ -101,6 +102,8 @@ class CarrierWebhookService:
                     received_at=now,
                 )
             )
+            if not matches:
+                await open_exception(session, order.id, ExceptionType.PLATBA_NESOULAD, now, SYSTEM)
         customer = await lock_customer(session, order.customer_id)
         customer.completed_orders_count += 1
         await session.flush()

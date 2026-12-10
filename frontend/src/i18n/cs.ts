@@ -270,6 +270,7 @@ export const cs = {
   "config.invalidPhone": "„{value}“ není číslo v mezinárodním tvaru.",
   "config.noWorkingDay": "Vyberte alespoň jeden den.",
   "config.invalidHours": "Konec musí být později než začátek.",
+  "config.conflict": "Nastavení mezitím změnil někdo jiný. Načtěte stránku znovu a úpravy zopakujte.",
   "config.rejected": "Server tuto hodnotu odmítl.",
 
   "audit.title": "Auditní log",

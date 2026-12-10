@@ -22,7 +22,13 @@ from app.domain.enums import (
     TemplateCode,
 )
 from app.ports.interfaces import PaymentGatewayPort
-from app.services.lifecycle import cancel_order, enqueue_refund, open_exception, transition
+from app.services.lifecycle import (
+    cancel_order,
+    enqueue_refund,
+    has_accepted_payment,
+    open_exception,
+    transition,
+)
 from app.services.triage import OrderTriageService
 
 
@@ -51,13 +57,18 @@ class PaymentService:
         order = await lock_order(session, order_id)
         awaiting = order.status is OrderStatus.CEKA_NA_PLATBU
         late = order.status is OrderStatus.ZRUSENA
+        in_exception = order.status is OrderStatus.VYJIMKA
+        settled = order.payment_method is PaymentMethod.DOBIRKA or await has_accepted_payment(
+            session, order.id
+        )
         matches = amount == order.total_amount
+        accepted = matches and (awaiting or late or (in_exception and not settled))
         payment = Payment(
             id=uuid.uuid4(),
             order_id=order.id,
             payment_type=PaymentMethod.ONLINE,
             amount=amount,
-            status=PaymentStatus.PRIJATA if matches and (awaiting or late) else PaymentStatus.NESOULAD,
+            status=PaymentStatus.PRIJATA if accepted else PaymentStatus.NESOULAD,
             external_id=external_id,
             received_at=now,
         )
@@ -79,9 +90,9 @@ class PaymentService:
                 order.routing_path = RoutingPath.VYJIMKA
                 transition(session, order, OrderStatus.VYJIMKA, SYSTEM)
                 await open_exception(session, order.id, ExceptionType.PLATBA_NESOULAD, now, SYSTEM)
-        elif order.status is not OrderStatus.VYJIMKA:
+        elif settled or not in_exception:
             # Canceled order, or a second payment for one already settled: return the money.
-            # In VYJIMKA the Order Manager decides about all received payments.
+            # Otherwise the Order Manager is already deciding about a mismatched payment.
             await enqueue_refund(session, payment, now)
         return True
 

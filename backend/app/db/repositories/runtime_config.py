@@ -23,8 +23,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
 
 DEFAULT_RULES: tuple[RuleConfig, ...] = (
     RuleConfig("R1", "Nový zákazník bez dokončené objednávky", 20),
-    RuleConfig("R2a", "Hodnota objednávky 2 500–5 000 Kč", 15, {"min": "2500.00", "max": "5000.00"}),
-    RuleConfig("R2b", "Hodnota objednávky nad 5 000 Kč", 30, {"above": "5000.00"}),
+    RuleConfig("R2a", "Vyšší hodnota objednávky", 15, {"min": "2500.00", "max": "5000.00"}),
+    RuleConfig("R2b", "Vysoká hodnota objednávky", 30, {"above": "5000.00"}),
     RuleConfig("R3", "Platba na dobírku", 10),
     RuleConfig("R4", "Nepřevzatá dobírka za posledních 12 měsíců (za každou)", 35),
     RuleConfig("R5", "Rozdílná fakturační a doručovací adresa", 10),

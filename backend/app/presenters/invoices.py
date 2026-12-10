@@ -88,7 +88,7 @@ def _date(value: date) -> str:
     return f"{value.day}. {value.month}. {value.year}"
 
 
-def table(rows: list[list[str]], widths: list[float], numeric_from: int) -> Table:
+def table(rows: list[list[str | Flowable]], widths: list[float], numeric_from: int) -> Table:
     style = TableStyle(
         [
             ("FONT", (0, 0), (-1, -1), FONT, 9),
@@ -129,9 +129,15 @@ def render_invoice(data: InvoiceData) -> bytes:
         f"<b>Odběratel</b><br/>{escape(data.customer_name)}<br/>{address['street']}<br/>"
         f"{address['postal_code']} {address['city']}<br/>{address['country']}"
     )
-    rows = [["Položka", "Množství", "Cena za kus", "Celkem s DPH"]]
+    cell = ParagraphStyle("cell", fontName=FONT, fontSize=9, leading=11)
+    rows: list[list[str | Flowable]] = [["Položka", "Množství", "Cena za kus", "Celkem s DPH"]]
     rows += [
-        [line.name[:60], f"{line.quantity} ks", format_czk(line.unit_price), format_czk(line.total)]
+        [
+            Paragraph(escape(line.name), cell),
+            f"{line.quantity} ks",
+            format_czk(line.unit_price),
+            format_czk(line.total),
+        ]
         for line in data.lines
     ]
     payment = "dobírka" if data.cod else "online platba"
@@ -294,7 +300,7 @@ def render_protocol(
     protocol_id: uuid.UUID, carrier: str, handed_over: str, parcels: list[ProtocolRow]
 ) -> bytes:
     heading, body = paragraph_styles()
-    rows = [["Č.", "Číslo zásilky", "Objednávka", "Hmotnost", "Dobírka"]]
+    rows: list[list[str | Flowable]] = [["Č.", "Číslo zásilky", "Objednávka", "Hmotnost", "Dobírka"]]
     for index, parcel in enumerate(parcels, start=1):
         cod = format_czk(parcel.cod_amount) if parcel.cod_amount is not None else "–"
         rows.append(

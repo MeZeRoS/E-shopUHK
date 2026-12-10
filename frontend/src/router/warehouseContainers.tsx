@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import type { WarehouseInputHandlers } from "../models/warehouseKeyboard";
 import { warehousePathFor } from "../presenters/access";
@@ -17,7 +17,8 @@ import { useServices } from "./services";
 function useTerminal(presenter: WarehouseInputHandlers & { start: () => void; stop: () => void }): void {
   const { warehouseInput } = useServices();
   const navigate = useNavigate();
-  useEffect(() => {
+  // A layout effect, so that no scan is lost between the screen appearing and the listener starting.
+  useLayoutEffect(() => {
     presenter.start();
     const stopInput = warehouseInput.start({
       onScan: presenter.onScan,

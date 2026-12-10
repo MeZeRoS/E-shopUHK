@@ -16,10 +16,11 @@ from app.domain.enums import (
     ExceptionStatus,
     ExceptionType,
     OrderStatus,
+    PaymentStatus,
     TemplateCode,
 )
 from app.domain.exceptions import ConflictError, NotFoundError, ValidationFailedError
-from app.services.lifecycle import cancel_order, refund_payments, transition
+from app.services.lifecycle import cancel_order, has_accepted_payment, refund_payments, transition
 from app.services.notifications import alert_admins
 from app.services.preparation import start_preparation
 
@@ -92,7 +93,13 @@ class ExceptionService:
         actor = Actor.user(user.id)
         self._resolve(session, item, ExceptionStatus.SCHVALENA, user, now)
         match item.exception_type:
+            case ExceptionType.PLATBA_NESOULAD if order.status is OrderStatus.DORUCENA:
+                # The carrier collected another COD amount. Approval accepts the difference.
+                pass
             case ExceptionType.RIZIKO | ExceptionType.PLATBA_NESOULAD:
+                if await has_accepted_payment(session, order.id):
+                    # The customer paid the right amount later, so the wrong payments go back.
+                    await refund_payments(session, order.id, now, [PaymentStatus.NESOULAD])
                 transition(session, order, OrderStatus.SCHVALENA_K_PRIPRAVE, actor)
                 await start_preparation(session, order, now, actor)
             case ExceptionType.CHYBI_ZBOZI:

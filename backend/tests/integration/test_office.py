@@ -273,6 +273,48 @@ async def test_mismatched_payment_is_refunded_on_rejection(hub):
     assert [item[0] for item in hub.ports.refunds] == ["PART"]
 
 
+async def approve(hub, order):
+    manager = await hub.sign_in(Role.ORDER_MANAGER)
+    path = f"/api/exceptions/{(await hub.exception(order)).id}"
+    await manager.post(f"{path}/claim", {"version": 1})
+    await manager.post(f"{path}/approve")
+    await hub.run()
+
+
+async def test_second_payment_of_a_risky_order_is_refunded(hub):
+    await hub.add_product("A", 5)
+    await hub.add_customer("zly@example.cz", is_blacklisted=True)
+    order = await hub.create_order([("A", 1, "890.00")], customer={"email": "zly@example.cz"})
+    await hub.pay(order, "890.00", "FIRST")
+    assert (await hub.order(order.id)).status is OrderStatus.VYJIMKA
+    await hub.pay(order, "890.00", "SECOND")
+    await approve(hub, order)
+    assert [item[0] for item in hub.ports.refunds] == ["SECOND"]
+
+
+@pytest.mark.parametrize(("second", "refunded"), [("890.00", ["WRONG"]), (None, [])])
+async def test_approving_a_mismatch_refunds_only_the_surplus(hub, second, refunded):
+    await hub.add_product("A", 5)
+    order = await hub.create_order([("A", 1, "890.00")])
+    await hub.pay(order, "500.00", "WRONG")
+    if second:
+        await hub.pay(order, second, "RIGHT")
+    await approve(hub, order)
+    assert [item[0] for item in hub.ports.refunds] == refunded
+    assert (await hub.order(order.id)).status is OrderStatus.V_PRIPRAVE
+
+
+async def test_wrong_cod_amount_reaches_the_manager(hub):
+    worker = await hub.sign_in(Role.SKLADNIK)
+    await hub.add_product("A", 5)
+    order = await hub.handed_over(worker, [("A", 1, "890.00")])
+    await hub.carrier_event(order, "DELIVERED", collected="89.00")
+    assert (await hub.exception(order)).exception_type is ExceptionType.PLATBA_NESOULAD
+    await approve(hub, order)
+    assert (await hub.order(order.id)).status is OrderStatus.DORUCENA
+    assert (await hub.exception(order)).status is ExceptionStatus.SCHVALENA
+
+
 async def test_resolving_integration_exception_retries_and_finishes(hub):
     hub.ports.carrier_error = unavailable()
     await hub.add_product("A", 5)
@@ -406,6 +448,9 @@ async def test_ac_35_1_order_filters(hub):
     assert await numbers(dateTo=today - timedelta(days=1)) == []
     await manager.get("/api/orders", expect=422, dateFrom=today, dateTo=today - timedelta(days=1))
     assert len(await numbers(pageSize=1, page=2)) == 1
+    for day in ("0001-01-01", "9999-12-31"):
+        await manager.get("/api/orders", expect=422, dateFrom=day)
+        await manager.get("/api/orders", expect=422, dateTo=day)
 
 
 async def test_ac_10_1_and_nfr_12_threshold_change(hub):
@@ -421,6 +466,7 @@ async def test_ac_10_1_and_nfr_12_threshold_change(hub):
     assert (await hub.order(before.id)).routing_path is RoutingPath.STP
 
     settings = config["settings"] | {"thresholdException": 60, "tm01Minutes": 5}
+    settings["rulesVersion"] = config["rulesVersion"]
     changed = await admin.put("/api/admin/config/settings", settings)
     assert changed["rulesVersion"] == config["rulesVersion"] + 1
     after = await hub.create_order([("A", 1, "100.00")])
@@ -438,7 +484,7 @@ async def test_ac_10_1_and_nfr_12_threshold_change(hub):
 
 async def test_invalid_configuration_is_rejected(hub):
     admin = await hub.sign_in(Role.ADMIN)
-    settings = (await admin.get("/api/admin/config"))["settings"]
+    settings = (await admin.get("/api/admin/config"))["settings"] | {"rulesVersion": 1}
     for change in (
         {"thresholdSms": 80},
         {"tm01Minutes": 0},
@@ -459,9 +505,19 @@ async def test_invalid_configuration_is_rejected(hub):
     assert (await admin.get("/api/admin/config"))["rulesVersion"] == 1
 
 
+async def test_outdated_settings_do_not_undo_a_newer_change(hub):
+    first, second = await hub.sign_in(Role.ADMIN), await hub.sign_in(Role.ADMIN)
+    form = (await first.get("/api/admin/config"))["settings"] | {"rulesVersion": 1}
+    blacklist = {"emails": ["zly@example.cz"], "phones": []}
+    await first.put("/api/admin/config/settings", form | {"blacklist": blacklist})
+    await second.put("/api/admin/config/settings", form | {"tm01Minutes": 5}, expect=409)
+    settings = (await second.get("/api/admin/config"))["settings"]
+    assert (settings["blacklist"], settings["tm01Minutes"]) == (blacklist, 30)
+
+
 async def test_blacklist_applies_and_is_masked_in_audit(hub):
     admin = await hub.sign_in(Role.ADMIN)
-    settings = (await admin.get("/api/admin/config"))["settings"]
+    settings = (await admin.get("/api/admin/config"))["settings"] | {"rulesVersion": 1}
     settings["blacklist"] = {"emails": ["Zly@Example.cz"], "phones": ["+420 777 000 111"]}
     await admin.put("/api/admin/config/settings", settings)
     await hub.add_product("A", 5)
@@ -520,3 +576,14 @@ async def test_nfr_13_overdue_timer_alerts_without_a_worker(hub):
     assert alert.recipient == admin.user.email
     jobs = await hub.jobs(JobType.TM01_PAYMENT_TIMEOUT)
     assert [job.status for job in jobs] == [JobStatus.PENDING]
+
+
+async def test_nfr_13_every_overdue_timer_is_alerted(hub):
+    await hub.sign_in(Role.ADMIN)
+    await hub.add_product("A", 30)
+    for _ in range(21):
+        order = await hub.create_order([("A", 1, "100.00")])
+    monitoring = hub.app.state.context.services.monitoring
+    moment = order.created_at + timedelta(minutes=34)
+    counts = [await monitoring.check_overdue_timers(hub.sessions, moment) for _ in range(3)]
+    assert counts == [20, 1, 0]

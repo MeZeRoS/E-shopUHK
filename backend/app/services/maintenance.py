@@ -4,11 +4,19 @@ import uuid
 from datetime import datetime, time, timedelta
 
 import structlog
-from sqlalchemy import exists, func, select, update
+from sqlalchemy import String, cast, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clock import PRAGUE
-from app.db.models import Customer, Notification, Order, OrderException, ScheduledJob, User
+from app.db.models import (
+    Customer,
+    Notification,
+    Order,
+    OrderException,
+    ProcessedWebhook,
+    ScheduledJob,
+    User,
+)
 from app.db.repositories import audit, jobs
 from app.db.repositories.audit import SYSTEM
 from app.db.session import SessionFactory
@@ -31,6 +39,7 @@ log = structlog.get_logger()
 
 ANONYMIZED = "[anonymizováno]"
 OVERDUE_AFTER = timedelta(minutes=2)
+ALERT_SOURCE = "monitoring"
 TIMER_TYPES = (JobType.TM01_PAYMENT_TIMEOUT, JobType.TM02_COD_TIMEOUT, JobType.TM03_SLA_CHECK)
 
 
@@ -143,6 +152,10 @@ class MonitoringService:
                         ScheduledJob.job_type.in_(TIMER_TYPES),
                         ScheduledJob.status.in_([JobStatus.PENDING, JobStatus.PROCESSING]),
                         ScheduledJob.run_at < now - OVERDUE_AFTER,
+                        ~exists().where(
+                            ProcessedWebhook.webhook_source == ALERT_SOURCE,
+                            ProcessedWebhook.external_event_id == cast(ScheduledJob.id, String),
+                        ),
                     )
                     .order_by(ScheduledJob.run_at)
                     .limit(20)
@@ -156,7 +169,7 @@ class MonitoringService:
 
     async def _alert(self, session: AsyncSession, job_id: uuid.UUID, now: datetime) -> bool:
         # One alert per timer, even with several API processes.
-        if not await register_webhook(session, "monitoring", str(job_id)):
+        if not await register_webhook(session, ALERT_SOURCE, str(job_id)):
             return False
         job, order = (
             await session.execute(

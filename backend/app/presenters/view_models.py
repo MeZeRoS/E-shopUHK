@@ -462,6 +462,10 @@ class SettingsIn(ApiModel):
         return value
 
 
+class SettingsUpdateIn(SettingsIn):
+    rules_version: int
+
+
 class ConfigOut(ApiModel):
     rules_version: int
     rules: list[RuleOut]

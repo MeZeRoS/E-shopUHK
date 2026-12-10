@@ -69,7 +69,8 @@ async def seed_configuration(session: AsyncSession) -> None:
                 parameter=rule.parameter,
                 is_active=rule.is_active,
             )
-            .on_conflict_do_nothing()
+            # Administrators cannot edit descriptions, so only these follow the code.
+            .on_conflict_do_update(index_elements=[RiskRule.code], set_={"description": rule.description})
         )
     for key, value in DEFAULT_SETTINGS.items():
         await session.execute(insert(SystemSetting).values(key=key, value=value).on_conflict_do_nothing())
