@@ -1,0 +1,44 @@
+/* Printing a screen (a parcel list, an order) leaves out everything that only works on screen. */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  header,
+  footer,
+  nav,
+  form,
+  button,
+  .scan-flash,
+  .no-print {
+    display: none !important;
+  }
+
+  .panel,
+  .terminal-panel {
+    border-color: #999;
+    break-inside: avoid;
+  }
+
+  .table-scroll {
+    overflow: visible !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}

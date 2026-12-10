@@ -1,0 +1,192 @@
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./scanner.css";
+@import "./print.css";
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-muted: var(--ink-muted);
+  --color-subtle: var(--ink-subtle);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--surface-sunken);
+  --color-line: var(--line);
+  --color-control: var(--line-control);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-wash: var(--accent-wash);
+  --color-ok: var(--ok);
+  --color-ok-wash: var(--ok-wash);
+  --color-warn: var(--warn);
+  --color-warn-wash: var(--warn-wash);
+  --color-danger: var(--danger);
+  --color-danger-strong: var(--danger-strong);
+  --color-danger-wash: var(--danger-wash);
+  --color-breached-row: var(--sla-breached-row);
+  --color-route-stp: var(--route-stp);
+  --color-route-sms: var(--route-sms);
+  --color-route-exception: var(--route-exception);
+  --color-t-ink: var(--terminal-ink);
+  --color-t-muted: var(--terminal-muted);
+  --color-t-line: var(--terminal-line);
+  --color-t-shelf: var(--terminal-shelf);
+  --color-t-select: var(--terminal-select);
+  --color-scan-ok: var(--scan-ok);
+  --color-scan-error: var(--scan-error);
+  --font-sans: var(--font-ui);
+  --font-mono: var(--font-code);
+}
+
+@layer base {
+  html {
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-ui);
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .panel {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--surface);
+  }
+
+  .control {
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 1px solid var(--line-control);
+    border-radius: 3px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 14px;
+  }
+
+  .control[aria-invalid="true"] {
+    border-color: var(--danger);
+    background: var(--danger-wash);
+    box-shadow: 0 0 0 1px var(--danger);
+  }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .data-table th {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-sunken);
+    color: var(--ink-muted);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .data-table tfoot :is(th, td) {
+    background: transparent;
+  }
+
+  .data-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+
+  .data-table tbody tr:last-child > td {
+    border-bottom: 0;
+  }
+
+  .data-table .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .code {
+    font-family: var(--font-code);
+    font-size: 0.95em;
+  }
+
+  .text-link {
+    color: var(--accent);
+    font-weight: 600;
+    text-underline-offset: 3px;
+  }
+
+  .text-link:hover {
+    text-decoration: underline;
+  }
+
+  .terminal-panel {
+    border: 2px solid var(--terminal-line);
+    border-radius: 4px;
+    background: #fff;
+  }
+
+  .terminal-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .terminal-table th {
+    padding: 8px 14px;
+    border-bottom: 2px solid var(--terminal-line);
+    color: var(--terminal-muted);
+    font-size: 16px;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .terminal-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #b9c3c7;
+  }
+
+  .terminal-table tr:last-child > td {
+    border-bottom: 0;
+  }
+
+  .terminal-table tr[aria-selected="true"] > td {
+    background: #e3eefb;
+  }
+
+  .terminal-table tr[aria-selected="true"] > td:first-child {
+    box-shadow: inset 6px 0 0 var(--terminal-select);
+  }
+
+  .terminal-input {
+    width: 100%;
+    min-height: 52px;
+    padding: 6px 14px;
+    border: 2px solid var(--terminal-line);
+    border-radius: 4px;
+    background: #fff;
+    font-family: var(--font-code);
+    font-size: 24px;
+  }
+
+  .terminal-input[aria-invalid="true"] {
+    border-color: var(--scan-error);
+    background: var(--danger-wash);
+  }
+}

@@ -1,0 +1,82 @@
+/* Scan feedback. Only opacity is animated, so the browser can run it on the GPU. It ends within 500 ms. */
+.scan-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity;
+}
+
+.scan-flash--success {
+  box-shadow: inset 0 0 0 14px var(--scan-ok);
+  animation: scan-flash 320ms ease-out;
+}
+
+.scan-flash--error {
+  background: color-mix(in srgb, var(--scan-error) 38%, transparent);
+  box-shadow: inset 0 0 0 22px var(--scan-error);
+  animation: scan-flash 460ms ease-out;
+}
+
+@keyframes scan-flash {
+  0%,
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* The location reads like the sign on the shelf itself. */
+.shelf-sign {
+  display: inline-block;
+  padding: 0.1em 0.45em;
+  border-radius: 3px;
+  background: var(--terminal-shelf);
+  color: var(--terminal-ink);
+  font-family: var(--font-code);
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.shelf-sign--done {
+  background: #dfe5e7;
+}
+
+/* Warehouse screens never go below 16 px (NFR-09). */
+.terminal {
+  font-size: 18px;
+  line-height: 1.4;
+  color: var(--terminal-ink);
+}
+
+.terminal .terminal-code {
+  font-family: var(--font-code);
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1.25;
+}
+
+.terminal .terminal-count {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.terminal :focus-visible {
+  outline: 4px solid var(--terminal-select);
+  outline-offset: 2px;
+}
+
+.terminal-bar :focus-visible {
+  outline-color: var(--terminal-shelf);
+}
+
+.terminal dialog::backdrop {
+  background: rgb(10 15 18 / 65%);
+}

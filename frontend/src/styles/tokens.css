@@ -1,0 +1,44 @@
+/* Design tokens. Every text color reaches WCAG AA (4.5:1) on the surfaces it is used on. */
+:root {
+  --ink: #14252e;
+  --ink-muted: #4a5b64;
+  --ink-subtle: #5d6e77;
+  --canvas: #eef1f2;
+  --surface: #ffffff;
+  --surface-sunken: #f6f8f8;
+  --line: #d5dcdf;
+  --line-control: #7d8b92;
+
+  --accent: #0b6184;
+  --accent-strong: #084a65;
+  --accent-wash: #e2eff4;
+
+  --ok: #1d6b3f;
+  --ok-wash: #e1f1e7;
+  --warn: #835400;
+  --warn-wash: #fcf0d3;
+  --danger: #b3261e;
+  --danger-strong: #8c1a14;
+  --danger-wash: #fbe7e5;
+
+  /* SLA: calm until the deadline, red after it (FR-20). */
+  --sla-breached: var(--danger);
+  --sla-breached-row: #fdf3f2;
+
+  /* Routing paths in charts. Checked for color-blind separation and 3:1 contrast. */
+  --route-stp: #0f75a8;
+  --route-sms: #b57a00;
+  --route-exception: #a8321f;
+
+  /* Warehouse terminal: near black on white, and the yellow of shelf signs. */
+  --terminal-ink: #0a0f12;
+  --terminal-muted: #38454c;
+  --terminal-line: #55646c;
+  --terminal-shelf: #ffd21f;
+  --terminal-select: #0b4f9c;
+  --scan-ok: #0c8a43;
+  --scan-error: #d0150b;
+
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Noto Sans", sans-serif;
+  --font-code: "Cascadia Mono", Consolas, ui-monospace, "SF Mono", Menlo, monospace;
+}
