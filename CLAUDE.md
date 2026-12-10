@@ -470,72 +470,72 @@ Execute phases strictly in order. At the end of every phase, run its **Verificat
 Every item below must be verified by an automated test in the repository:
 
 ### Functional Acceptance Criteria (`AC-01.1` through `AC-37.1`)
-- [ ] **AC-01.1**: Valid 2-item order (`POST /api/orders`) → `201` with `orderId`, initial `NOVA` transition logged in audit trail.
-- [ ] **AC-01.2**: Order missing customer email → `422` naming the invalid field; no order created.
-- [ ] **AC-02.1**: Product A (`on_hand=5, reserved=0`) + order for 2 units → 2 reserved, free = 3, status `REZERVOVANA`.
-- [ ] **AC-02.2**: Product A (free = 5) + two simultaneous orders for 3 units each → exactly one reserved, the second canceled via `NEDOSTUPNOST`, free stock never `< 0`.
-- [ ] **AC-03.1**: Order containing A (available) and B (free = 0) → zero reservations created, status `ZRUSENA` / `NEDOSTUPNOST`, apology email names Product B.
-- [ ] **AC-04.1**: Reserved order with `ONLINE` payment → status `CEKA_NA_PLATBU`, timer `TM-01` scheduled for +30 min.
-- [ ] **AC-05.1**: 890 CZK order in `CEKA_NA_PLATBU` + valid signed `paid` webhook for 890 CZK → `Payment(PRIJATA)`, `TM-01` canceled, risk evaluation triggered.
-- [ ] **AC-05.2**: 890 CZK order + webhook for 500 CZK → `Payment(NESOULAD)`, order halted in OM queue with `PLATBA_NESOULAD` exception.
-- [ ] **AC-06.1**: `CEKA_NA_PLATBU` (2 units of A reserved) + 30 min elapses unpaid → reservation `UVOLNENA`, free A +2, status `ZRUSENA` / `NEZAPLACENO`, email sent.
-- [ ] **AC-07.1**: Order canceled (`NEZAPLACENO`) + late payment webhook arrives → refund triggered via `IF-02`, `Payment(REFUNDOVANA)`, order remains `ZRUSENA`.
-- [ ] **AC-08.1**: New customer, `DOBIRKA`, 3,200 CZK → score `20 + 10 + 15 = 45`, matched rules `R1, R2a, R3`.
-- [ ] **AC-09.1**: Score 39, `DOBIRKA` → path `STP`, status `SCHVALENA_K_PRIPRAVE` (→ `V_PRIPRAVE`).
-- [ ] **AC-09.2**: Score 55, `DOBIRKA` → path `SMS`, status `CEKA_NA_OVERENI_COD`.
-- [ ] **AC-09.3**: Score 55, `ONLINE` (paid) → path `STP`.
-- [ ] **AC-09.4**: Score 70, any payment method → path `VYJIMKA`, order appears in OM exception queue.
-- [ ] **AC-10.1**: Admin changes exception threshold from 70 to 60 → next order scoring 65 routes to `VYJIMKA`, prior assessments unchanged, audit records old and new values.
-- [ ] **AC-11.1**: Assessment scoring 80 (`R1 + R4 + R6`) → OM exception detail displays all 3 matched rules with points summing to 80.
-- [ ] **AC-12.1**: Order routed to `SMS` → `CodVerification(CEKA)` created (+2 h expiry), 1 SMS and 1 email sent with confirmation link.
-- [ ] **AC-13.1**: Valid unused token confirmed by customer → "Děkujeme" page, `CodVerification = POTVRZENO`, order transitions to `SCHVALENA_K_PRIPRAVE` (→ `V_PRIPRAVE`).
-- [ ] **AC-13.2**: Already-used or expired token opened → "Odkaz již neplatí" page, order state unchanged.
-- [ ] **AC-14.1**: `CEKA_NA_OVERENI_COD` + 2 h elapses unconfirmed → reservations released, `CodVerification = VYPRSELO`, status `ZRUSENA` / `NEPOTVRZENA_DOBIRKA`, email sent.
-- [ ] **AC-15.1**: Exceptions created at 10:00 and 10:30 → 10:00 exception appears first in OM queue.
-- [ ] **AC-16.1**: Customer with 3 completed orders and 1 unclaimed COD → exception detail shows exact counts `3` and `1`.
-- [ ] **AC-17.1**: OM logs contact "phone – customer confirmed" → saved in exception history with timestamp and OM name.
-- [ ] **AC-18.1**: Claimed exception (`V_RESENI`) approved by OM → exception `SCHVALENA`, order `SCHVALENA_K_PRIPRAVE` → `V_PRIPRAVE`, audit logs OM and timestamp.
-- [ ] **AC-19.1**: Claimed exception rejected without reason → submission blocked and Reason field highlighted.
-- [ ] **AC-19.2**: Paid order exception rejected with reason → reservations released, `ZRUSENA` / `ZAMITNUTO_OM`, email sent, `Payment(REFUNDOVANA)`.
-- [ ] **AC-20.1**: Exception opened at 09:00 (working day) still open at 13:01 → highlighted red in queue, alert email sent to manager.
-- [ ] **AC-21.1**: Order enters `SCHVALENA_K_PRIPRAVE` → within 5 s `Shipment` booking starts and order enters warehouse picking queue in `V_PRIPRAVE`.
-- [ ] **AC-22.1**: Carrier API returns `201` → `Shipment` stores `tracking_number`, `label_data`, and status `OBJEDNANA`.
-- [ ] **AC-22.2**: Carrier API returns `5xx` → 3 retries (`10 s, 60 s, 5 min`), then `OrderException(INTEGRACE)` created for OM while order stays `V_PRIPRAVE`.
-- [ ] **AC-23.1**: Order items at locations `C-02` and `A-01` → picking screen lists `A-01` first, then `C-02`, with quantities.
-- [ ] **AC-24.1**: Order for 2 units of A + worker scans Product B EAN → audio & visual error feedback, A count remains `0/2`.
-- [ ] **AC-24.2**: `2/2` units of A scanned + worker scans A a 3rd time → "quantity exceeded" error feedback, count remains `2/2`.
-- [ ] **AC-25.1**: Expected weight 1,000 g + worker enters 1,300 g → 30% deviation warning displayed; saves only after explicit confirmation.
-- [ ] **AC-26.1**: Parcel `ZABALENA` while label not yet created → once carrier API returns label, print job fires automatically within 10 s.
-- [ ] **AC-26.2**: Label created while parcel not yet packed → print job does not fire regardless of elapsed time.
-- [ ] **AC-27.1**: `G05` join satisfied → print job sent, tracking email sent exactly once, order status `PRIPRAVENA`.
-- [ ] **AC-28.1**: 5 `PRIPRAVENA` parcels for Carrier X scanned & confirmed → all 5 orders `PREDANA_DOPRAVCI`, PDF handover protocol lists all 5 tracking numbers.
-- [ ] **AC-28.2**: Parcel belonging to Carrier Y scanned during Carrier X handover → "wrong carrier" error, parcel rejected.
-- [ ] **AC-29.1**: `PREDANA_DOPRAVCI` order + valid signed `DELIVERED` webhook → `Shipment(DORUCENA)` with timestamp, triggers `FR-30`.
-- [ ] **AC-29.2**: Webhook with invalid HMAC signature → `401 Unauthorized`, zero state changes.
-- [ ] **AC-30.1**: Product A (`on_hand=10, reserved=2`) + delivery confirmed → A (`on_hand=8, reserved=0`), `Reservation(SPLNENA)`, invoice `FVYYYYNNNNN` generated and emailed, status `DORUCENA`.
-- [ ] **AC-31.1**: `PREDANA_DOPRAVCI` + `RETURNED` webhook → status `VRACENA`, order queued in warehouse returns.
-- [ ] **AC-32.1**: COD return of 2 units of A (`on_hand=10, reserved=2`), both marked undamaged → `on_hand=10, reserved=0` (free +2), customer `unclaimed_cod_12m_count + 1`, status `NEDORUCENA`.
-- [ ] **AC-32.2**: Return of 2 units of A (1 undamaged, 1 damaged) → free +1, `on_hand - 1` (write-off), damage write-off recorded in audit log.
-- [ ] **AC-33.1**: Any notification event → creates `Notification` record with status `ODESLANO` or `CHYBA` and timestamp.
-- [ ] **AC-34.1**: Order transitioning through 6 states → admin audit view lists all 6 records chronologically with actor identity.
-- [ ] **AC-35.1**: OM filters orders by `status = VYJIMKA` → only `VYJIMKA` orders returned.
-- [ ] **AC-36.1**: 100 orders (90 STP, 7 SMS, 3 exceptions) → daily KPI view displays `90% / 7% / 3%` and average Order Lead Time.
-- [ ] **AC-37.1**: Worker clicks "Missing Item" during picking → `OrderException(CHYBI_ZBOZI)` appears in OM queue and order leaves active picking list.
+- [x] **AC-01.1**: Valid 2-item order (`POST /api/orders`) → `201` with `orderId`, initial `NOVA` transition logged in audit trail.
+- [x] **AC-01.2**: Order missing customer email → `422` naming the invalid field; no order created.
+- [x] **AC-02.1**: Product A (`on_hand=5, reserved=0`) + order for 2 units → 2 reserved, free = 3, status `REZERVOVANA`.
+- [x] **AC-02.2**: Product A (free = 5) + two simultaneous orders for 3 units each → exactly one reserved, the second canceled via `NEDOSTUPNOST`, free stock never `< 0`.
+- [x] **AC-03.1**: Order containing A (available) and B (free = 0) → zero reservations created, status `ZRUSENA` / `NEDOSTUPNOST`, apology email names Product B.
+- [x] **AC-04.1**: Reserved order with `ONLINE` payment → status `CEKA_NA_PLATBU`, timer `TM-01` scheduled for +30 min.
+- [x] **AC-05.1**: 890 CZK order in `CEKA_NA_PLATBU` + valid signed `paid` webhook for 890 CZK → `Payment(PRIJATA)`, `TM-01` canceled, risk evaluation triggered.
+- [x] **AC-05.2**: 890 CZK order + webhook for 500 CZK → `Payment(NESOULAD)`, order halted in OM queue with `PLATBA_NESOULAD` exception.
+- [x] **AC-06.1**: `CEKA_NA_PLATBU` (2 units of A reserved) + 30 min elapses unpaid → reservation `UVOLNENA`, free A +2, status `ZRUSENA` / `NEZAPLACENO`, email sent.
+- [x] **AC-07.1**: Order canceled (`NEZAPLACENO`) + late payment webhook arrives → refund triggered via `IF-02`, `Payment(REFUNDOVANA)`, order remains `ZRUSENA`.
+- [x] **AC-08.1**: New customer, `DOBIRKA`, 3,200 CZK → score `20 + 10 + 15 = 45`, matched rules `R1, R2a, R3`.
+- [x] **AC-09.1**: Score 39, `DOBIRKA` → path `STP`, status `SCHVALENA_K_PRIPRAVE` (→ `V_PRIPRAVE`).
+- [x] **AC-09.2**: Score 55, `DOBIRKA` → path `SMS`, status `CEKA_NA_OVERENI_COD`.
+- [x] **AC-09.3**: Score 55, `ONLINE` (paid) → path `STP`.
+- [x] **AC-09.4**: Score 70, any payment method → path `VYJIMKA`, order appears in OM exception queue.
+- [x] **AC-10.1**: Admin changes exception threshold from 70 to 60 → next order scoring 65 routes to `VYJIMKA`, prior assessments unchanged, audit records old and new values.
+- [x] **AC-11.1**: Assessment scoring 80 (`R1 + R4 + R6`) → OM exception detail displays all 3 matched rules with points summing to 80.
+- [x] **AC-12.1**: Order routed to `SMS` → `CodVerification(CEKA)` created (+2 h expiry), 1 SMS and 1 email sent with confirmation link.
+- [x] **AC-13.1**: Valid unused token confirmed by customer → "Děkujeme" page, `CodVerification = POTVRZENO`, order transitions to `SCHVALENA_K_PRIPRAVE` (→ `V_PRIPRAVE`).
+- [x] **AC-13.2**: Already-used or expired token opened → "Odkaz již neplatí" page, order state unchanged.
+- [x] **AC-14.1**: `CEKA_NA_OVERENI_COD` + 2 h elapses unconfirmed → reservations released, `CodVerification = VYPRSELO`, status `ZRUSENA` / `NEPOTVRZENA_DOBIRKA`, email sent.
+- [x] **AC-15.1**: Exceptions created at 10:00 and 10:30 → 10:00 exception appears first in OM queue.
+- [x] **AC-16.1**: Customer with 3 completed orders and 1 unclaimed COD → exception detail shows exact counts `3` and `1`.
+- [x] **AC-17.1**: OM logs contact "phone – customer confirmed" → saved in exception history with timestamp and OM name.
+- [x] **AC-18.1**: Claimed exception (`V_RESENI`) approved by OM → exception `SCHVALENA`, order `SCHVALENA_K_PRIPRAVE` → `V_PRIPRAVE`, audit logs OM and timestamp.
+- [x] **AC-19.1**: Claimed exception rejected without reason → submission blocked and Reason field highlighted.
+- [x] **AC-19.2**: Paid order exception rejected with reason → reservations released, `ZRUSENA` / `ZAMITNUTO_OM`, email sent, `Payment(REFUNDOVANA)`.
+- [x] **AC-20.1**: Exception opened at 09:00 (working day) still open at 13:01 → highlighted red in queue, alert email sent to manager.
+- [x] **AC-21.1**: Order enters `SCHVALENA_K_PRIPRAVE` → within 5 s `Shipment` booking starts and order enters warehouse picking queue in `V_PRIPRAVE`.
+- [x] **AC-22.1**: Carrier API returns `201` → `Shipment` stores `tracking_number`, `label_data`, and status `OBJEDNANA`.
+- [x] **AC-22.2**: Carrier API returns `5xx` → 3 retries (`10 s, 60 s, 5 min`), then `OrderException(INTEGRACE)` created for OM while order stays `V_PRIPRAVE`.
+- [x] **AC-23.1**: Order items at locations `C-02` and `A-01` → picking screen lists `A-01` first, then `C-02`, with quantities.
+- [x] **AC-24.1**: Order for 2 units of A + worker scans Product B EAN → audio & visual error feedback, A count remains `0/2`.
+- [x] **AC-24.2**: `2/2` units of A scanned + worker scans A a 3rd time → "quantity exceeded" error feedback, count remains `2/2`.
+- [x] **AC-25.1**: Expected weight 1,000 g + worker enters 1,300 g → 30% deviation warning displayed; saves only after explicit confirmation.
+- [x] **AC-26.1**: Parcel `ZABALENA` while label not yet created → once carrier API returns label, print job fires automatically within 10 s.
+- [x] **AC-26.2**: Label created while parcel not yet packed → print job does not fire regardless of elapsed time.
+- [x] **AC-27.1**: `G05` join satisfied → print job sent, tracking email sent exactly once, order status `PRIPRAVENA`.
+- [x] **AC-28.1**: 5 `PRIPRAVENA` parcels for Carrier X scanned & confirmed → all 5 orders `PREDANA_DOPRAVCI`, PDF handover protocol lists all 5 tracking numbers.
+- [x] **AC-28.2**: Parcel belonging to Carrier Y scanned during Carrier X handover → "wrong carrier" error, parcel rejected.
+- [x] **AC-29.1**: `PREDANA_DOPRAVCI` order + valid signed `DELIVERED` webhook → `Shipment(DORUCENA)` with timestamp, triggers `FR-30`.
+- [x] **AC-29.2**: Webhook with invalid HMAC signature → `401 Unauthorized`, zero state changes.
+- [x] **AC-30.1**: Product A (`on_hand=10, reserved=2`) + delivery confirmed → A (`on_hand=8, reserved=0`), `Reservation(SPLNENA)`, invoice `FVYYYYNNNNN` generated and emailed, status `DORUCENA`.
+- [x] **AC-31.1**: `PREDANA_DOPRAVCI` + `RETURNED` webhook → status `VRACENA`, order queued in warehouse returns.
+- [x] **AC-32.1**: COD return of 2 units of A (`on_hand=10, reserved=2`), both marked undamaged → `on_hand=10, reserved=0` (free +2), customer `unclaimed_cod_12m_count + 1`, status `NEDORUCENA`.
+- [x] **AC-32.2**: Return of 2 units of A (1 undamaged, 1 damaged) → free +1, `on_hand - 1` (write-off), damage write-off recorded in audit log.
+- [x] **AC-33.1**: Any notification event → creates `Notification` record with status `ODESLANO` or `CHYBA` and timestamp.
+- [x] **AC-34.1**: Order transitioning through 6 states → admin audit view lists all 6 records chronologically with actor identity.
+- [x] **AC-35.1**: OM filters orders by `status = VYJIMKA` → only `VYJIMKA` orders returned.
+- [x] **AC-36.1**: 100 orders (90 STP, 7 SMS, 3 exceptions) → daily KPI view displays `90% / 7% / 3%` and average Order Lead Time.
+- [x] **AC-37.1**: Worker clicks "Missing Item" during picking → `OrderException(CHYBI_ZBOZI)` appears in OM queue and order leaves active picking list.
 
 ### Non-Functional Verification Criteria (`NFR-01` through `NFR-13`)
-- [ ] **NFR-01 (Performance):** Load test at 100 orders/min → `POST /api/orders` `p95 < 1 s`, risk evaluation `p95 < 2 s`.
-- [ ] **NFR-02 (Stock Consistency):** 50 concurrent orders for the same product → `on_hand - reserved >= 0` invariant never violated.
-- [ ] **NFR-03 (Availability & Health):** `/api/health/live` and `/api/health/ready` (DB connectivity) operational + graceful worker shutdown.
-- [ ] **NFR-04 (Idempotency):** Delivering identical webhook (`IF-02` / `IF-06`) or `eshopOrderId` (`IF-01`) 3 times produces zero duplicate records or state mutations.
-- [ ] **NFR-05 (Integration Resilience):** Mock `503` confirms 3 retries (`10 s, 60 s, 5 min`) followed by `OrderException(INTEGRACE)`.
-- [ ] **NFR-06 (Durable Timer Precision):** `TM-01` and `TM-02` survive process restarts and fire within 60 s of expiration.
-- [ ] **NFR-07 (Security):** RBAC tests across all 3 roles (`403` on unauthorized routes), Argon2id, CSRF check, raw-body HMAC-SHA256 (`401` on invalid signature).
-- [ ] **NFR-08 (GDPR):** Scheduled anonymization test for customers inactive `> 36 months` while preserving tax invoices.
-- [ ] **NFR-09 (Warehouse Usability):** All warehouse views operable strictly via keyboard/HID scanner without a mouse, font size `>= 16px`, scan response `< 500 ms`.
-- [ ] **NFR-10 (Audit Immutability):** Zero edit/delete endpoints or UI controls + PostgreSQL trigger blocking `UPDATE`/`DELETE` on `audit_logs`.
-- [ ] **NFR-11 (Czech Localization):** UI, PDFs, and customer notifications rendered in Czech with `1 234,50 Kč` currency formatting.
-- [ ] **NFR-12 (Runtime Configurability):** Updating rule points, thresholds, and timer durations in Admin UI applies immediately without redeployment.
-- [ ] **NFR-13 (Monitoring):** Integration failure or overdue unpicked timer triggers administrator alert within 5 minutes.
+- [x] **NFR-01 (Performance):** Load test at 100 orders/min → `POST /api/orders` `p95 < 1 s`, risk evaluation `p95 < 2 s`.
+- [x] **NFR-02 (Stock Consistency):** 50 concurrent orders for the same product → `on_hand - reserved >= 0` invariant never violated.
+- [x] **NFR-03 (Availability & Health):** `/api/health/live` and `/api/health/ready` (DB connectivity) operational + graceful worker shutdown.
+- [x] **NFR-04 (Idempotency):** Delivering identical webhook (`IF-02` / `IF-06`) or `eshopOrderId` (`IF-01`) 3 times produces zero duplicate records or state mutations.
+- [x] **NFR-05 (Integration Resilience):** Mock `503` confirms 3 retries (`10 s, 60 s, 5 min`) followed by `OrderException(INTEGRACE)`.
+- [x] **NFR-06 (Durable Timer Precision):** `TM-01` and `TM-02` survive process restarts and fire within 60 s of expiration.
+- [x] **NFR-07 (Security):** RBAC tests across all 3 roles (`403` on unauthorized routes), Argon2id, CSRF check, raw-body HMAC-SHA256 (`401` on invalid signature).
+- [x] **NFR-08 (GDPR):** Scheduled anonymization test for customers inactive `> 36 months` while preserving tax invoices.
+- [x] **NFR-09 (Warehouse Usability):** All warehouse views operable strictly via keyboard/HID scanner without a mouse, font size `>= 16px`, scan response `< 500 ms`.
+- [x] **NFR-10 (Audit Immutability):** Zero edit/delete endpoints or UI controls + PostgreSQL trigger blocking `UPDATE`/`DELETE` on `audit_logs`.
+- [x] **NFR-11 (Czech Localization):** UI, PDFs, and customer notifications rendered in Czech with `1 234,50 Kč` currency formatting.
+- [x] **NFR-12 (Runtime Configurability):** Updating rule points, thresholds, and timer durations in Admin UI applies immediately without redeployment.
+- [x] **NFR-13 (Monitoring):** Integration failure or overdue unpicked timer triggers administrator alert within 5 minutes.
 
 ---
 

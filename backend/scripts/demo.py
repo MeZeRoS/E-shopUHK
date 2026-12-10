@@ -10,8 +10,10 @@ uv run python -m scripts.demo messages
 
 import argparse
 import asyncio
+import io
 import json
 import secrets
+import sys
 import time
 from decimal import Decimal
 from typing import Any
@@ -174,6 +176,9 @@ def main() -> None:
     messages = commands.add_parser("messages", help="print the latest emails and SMS")
     messages.add_argument("--count", type=int, default=5)
     args = parser.parse_args()
+    if isinstance(sys.stdout, io.TextIOWrapper) and not sys.stdout.isatty():
+        # Redirected output would otherwise use a code page without Czech letters.
+        sys.stdout.reconfigure(encoding="utf-8")
 
     settings = get_settings()
     if settings.environment == "production":

@@ -279,10 +279,13 @@ async def test_ac_33_1_failed_and_sent_notifications_are_logged(hub):
     assert all(entry.sent_at for entry in log)
 
 
-async def test_nfr_06_timer_survives_worker_crash(hub):
+@pytest.mark.parametrize(("method", "minutes"), [("ONLINE", 30), ("DOBIRKA", 120)])
+async def test_nfr_06_timer_survives_worker_crash(hub, method, minutes):
+    await set_points(hub, 55)
     await hub.add_product("A", 5)
-    order = await hub.create_order([("A", 1, "100.00")])
-    due = utcnow() + timedelta(minutes=30, seconds=1)
+    order = await hub.create_order([("A", 1, "100.00")], paymentMethod=method)
+    await hub.run()
+    due = utcnow() + timedelta(minutes=minutes, seconds=1)
     # A worker claims the timer and dies before running it.
     async with hub.sessions.begin() as session:
         assert len(await jobs.claim_due(session, due)) == 1
@@ -302,3 +305,23 @@ async def test_parallel_workers_run_each_job_once(hub):
     assert len(hub.ports.messages) == 30
     statuses = await hub.all(select(ScheduledJob.status))
     assert set(statuses) == {JobStatus.DONE}
+
+
+async def test_nfr_03_worker_finishes_its_job_before_stopping(hub, monkeypatch):
+    await hub.add_product("A", 5)
+    await hub.prepared_order([("A", 1, "10.00")])
+    stop, started = asyncio.Event(), asyncio.Event()
+    original = hub.ports.book_shipment
+
+    async def slow_booking(request):
+        started.set()
+        await asyncio.sleep(0.2)
+        return await original(request)
+
+    monkeypatch.setattr(hub.ports, "book_shipment", slow_booking)
+    running = asyncio.create_task(hub.worker.run_forever(stop))
+    await asyncio.wait_for(started.wait(), 5)
+    stop.set()
+    await asyncio.wait_for(running, 5)
+    (job,) = await hub.jobs(JobType.BOOK_CARRIER)
+    assert job.status is JobStatus.DONE

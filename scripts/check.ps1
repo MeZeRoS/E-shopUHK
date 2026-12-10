@@ -20,5 +20,9 @@ Invoke-Gate 'backend' 'pytest' { uv run pytest -q }
 Invoke-Gate 'frontend' 'typecheck' { npm.cmd run typecheck }
 Invoke-Gate 'frontend' 'lint' { npm.cmd run lint }
 Invoke-Gate 'frontend' 'vitest' { npm.cmd run test -- --run }
-if (-not $SkipE2E) { Invoke-Gate 'frontend' 'playwright' { npm.cmd run test:e2e } }
+if (-not $SkipE2E) {
+    # Downloads the test browser the first time only.
+    Invoke-Gate 'frontend' 'playwright browser' { npx.cmd playwright install chromium }
+    Invoke-Gate 'frontend' 'playwright' { npm.cmd run test:e2e }
+}
 Write-Host "`nAll checks passed." -ForegroundColor Green
