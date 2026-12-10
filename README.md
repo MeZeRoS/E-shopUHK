@@ -105,6 +105,23 @@ uv run python -m scripts.demo deliver 2026-000001
 
 Add `--carrier ZASILKOVNA` or `--carrier DPD` to `order` for another carrier than PPL.
 
+### Prepared data for a presentation
+
+This replaces **all** local orders with about 45 prepared ones: delivered, returned and cancelled orders, seven open exceptions, orders waiting for payment or confirmation, and work on every warehouse screen.
+
+1. Close the worker window, so it can't act on orders while they are being created.
+2. Run this in the `backend` folder:
+
+   ```powershell
+   uv run python -m scripts.seed_defense_scenarios --reset
+   ```
+
+3. Start the worker again: `uv run python -m app.worker`, also in `backend`.
+
+The script prints the order numbers for each case, EANs and tracking numbers to scan, and links to confirm the two COD orders. Keep that output, because the links are not shown again. Everyone has to sign in again afterwards.
+
+The order waiting for a label (Pack #3) never gets one, so only show it.
+
 ## 6. Using OrderHub by role
 
 ### Order Manager
