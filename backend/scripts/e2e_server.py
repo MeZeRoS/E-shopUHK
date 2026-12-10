@@ -39,6 +39,10 @@ async def main() -> None:
             "database_url": url,
             "var_dir": var_dir,
             "public_base_url": "http://localhost:5174",
+            # Known to frontend/tests/e2e/support.ts. They only open this throwaway database.
+            "eshop_api_key": "e2e-eshop-key",
+            "payment_webhook_secret": "e2e-payment-secret",
+            "carrier_webhook_secret": "e2e-carrier-secret",
             "login_rate_limit": 1000,
             "cod_rate_limit": 1000,
         }
